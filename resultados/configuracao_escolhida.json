@@ -1,0 +1,58 @@
+{
+  "versao_final": "gauss",
+  "criterio": "maior F1-macro médio no simulado (20% de train.csv)",
+  "seed": 42,
+  "threads": 4,
+  "gpu": false,
+  "hardware": "Windows 11, AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+  "versoes": {
+    "rgb": {
+      "modo": "rgb",
+      "sigma": null,
+      "clip": null,
+      "C": 0.01,
+      "f1_limpo": 0.9392,
+      "f1_simulado": 0.8992,
+      "treino_extracao_s": 26.4,
+      "treino_ajuste_s": 4.6,
+      "iteracoes": 116,
+      "convergiu": true
+    },
+    "gauss": {
+      "modo": "gauss",
+      "sigma": 1.0,
+      "clip": null,
+      "C": 0.1,
+      "f1_limpo": 0.9396,
+      "f1_simulado": 0.9201,
+      "treino_extracao_s": 25.3,
+      "treino_ajuste_s": 4.3,
+      "iteracoes": 99,
+      "convergiu": true
+    },
+    "lab_clahe": {
+      "modo": "lab_clahe",
+      "sigma": null,
+      "clip": 1.0,
+      "C": 0.01,
+      "f1_limpo": 0.9347,
+      "f1_simulado": 0.8849,
+      "treino_extracao_s": 26.2,
+      "treino_ajuste_s": 2.2,
+      "iteracoes": 95,
+      "convergiu": true
+    },
+    "gauss_lab_clahe": {
+      "modo": "gauss_lab_clahe",
+      "sigma": 1.0,
+      "clip": 1.0,
+      "C": 0.1,
+      "f1_limpo": 0.9313,
+      "f1_simulado": 0.9156,
+      "treino_extracao_s": 33.2,
+      "treino_ajuste_s": 13.8,
+      "iteracoes": 97,
+      "convergiu": true
+    }
+  }
+}

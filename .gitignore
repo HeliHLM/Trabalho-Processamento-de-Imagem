@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+# imagens do professor: cada pessoa coloca as suas em dados/
+dados/*
+!dados/LEIAME.md
+*.tif

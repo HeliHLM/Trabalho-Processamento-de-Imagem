@@ -1,0 +1,5 @@
+modo,sigma,clip,C,f1_limpo,f1_simulado,treino_extracao_s,treino_ajuste_s,iteracoes,convergiu
+rgb,,,0.01,0.9392,0.8992,26.4,4.6,116,True
+gauss,1.0,,0.1,0.9396,0.9201,25.3,4.3,99,True
+lab_clahe,,1.0,0.01,0.9347,0.8849,26.2,2.2,95,True
+gauss_lab_clahe,1.0,1.0,0.1,0.9313,0.9156,33.2,13.8,97,True

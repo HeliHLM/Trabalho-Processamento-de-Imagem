@@ -1,0 +1,5 @@
+perturbacao,rgb,gauss,lab_clahe,gauss_lab_clahe
+brightness_contrast,0.8875,0.9053,0.9032,0.9087
+gaussian_blur,0.8942,0.94,0.8996,0.9297
+gaussian_noise,0.8991,0.9399,0.873,0.9377
+jpeg,0.9145,0.9275,0.9081,0.9384

@@ -1,0 +1,9 @@
+modo,particao,segundos
+rgb,validation,7.7
+rgb,robustness,7.6
+gauss,validation,6.8
+gauss,robustness,9.8
+lab_clahe,validation,9.1
+lab_clahe,robustness,8.4
+gauss_lab_clahe,validation,8.0
+gauss_lab_clahe,robustness,10.1
