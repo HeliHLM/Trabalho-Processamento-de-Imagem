@@ -1,4 +1,3 @@
-"""Etapa 4 - Métricas, comparação estatística, figuras e avaliador oficial."""
 import json
 import shutil
 import subprocess
@@ -10,24 +9,34 @@ from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_recall_fscore_support)
 
 import config as cfg
-from graficos import COR_MODO, estilo, plt
+from graficos import AZUL, COR_MODO, LARANJA, estilo, plt
 from modelo import ler_manifesto, preparar, salvar_csv
 from processamento import ler_rgb, perturbar, preprocessar
 
 
+
+# FERRAMENTAS DE MEDIDA
 def f1m(y, p):
+    # F1-macro: F1 de cada tecido, depois a média simples entre os 9.
     return f1_score(y, p, average="macro")
 
 
 def ece(acerto, conf, faixas=10):
-    """Erro de calibração: distância média entre confiança e taxa de acerto."""
+    """Calibração (ECE): a confiança é honesta?
+    Separa as respostas em 10 faixas de confiança (0-10%, 10-20%, ...).
+    Em cada faixa, compara a confiança média com a taxa real de acerto.
+    """
     k = np.minimum((conf * faixas).astype(int), faixas - 1)
     return sum((k == i).mean() * abs(acerto[k == i].mean() - conf[k == i].mean())
                for i in range(faixas) if (k == i).any())
 
 
 def ic_diferenca(y, pa, pb, n=2000):
-    """F1(a) - F1(b) com intervalo de 95% (bootstrap pareado: mesmas imagens)."""
+    """Diferença de F1 entre as versões A e B, e se ela pode ser SORTE.
+    Sorteia as fotos 2.000 vezes (podendo repetir foto) e recalcula a diferença.
+    Fica com a faixa onde caem 95% dos sorteios (intervalo de confiança de 95%).
+    Se essa faixa passa pelo zero, a diferença pode ser sorte.
+    """
     rng = np.random.default_rng(cfg.SEED)
     d = []
     for _ in range(n):
@@ -36,8 +45,9 @@ def ic_diferenca(y, pa, pb, n=2000):
     return (f1m(y, pa) - f1m(y, pb), *np.percentile(d, [2.5, 97.5]))
 
 
+# PAINÉIS DE IMAGENS
 def painel(df, indices, titulo, arquivo, c):
-    """Linha de cima: imagem perturbada. Linha de baixo: após o processamento."""
+    """Mostra fotos de exemplo. Em cima: a foto estragada. Embaixo: depois do tratamento."""
     if not indices:
         return
     fig, ax = plt.subplots(2, len(indices), figsize=(2.7 * len(indices), 6.4), squeeze=False)
@@ -57,10 +67,10 @@ def painel(df, indices, titulo, arquivo, c):
 
 
 def painel_processamentos(rob, versoes):
-    """Uma linha por perturbação: original, perturbada e as 3 versões processadas."""
+    """Uma linha por estrago: original, estragada e as 3 versões tratadas."""
     fig, ax = plt.subplots(4, 5, figsize=(12.5, 10.6))
     for i, t in enumerate(cfg.PERTURBACOES):
-        # Primeira imagem de tecido NORM de cada perturbação (regra fixa).
+        # Regra fixa, sem escolher a dedo: a 1ª foto de tecido NORM de cada estrago.
         r = rob[(rob.perturbation == t) & (rob.label == "NORM")].iloc[0]
         orig = ler_rgb(cfg.DADOS / r.image_path)
         pert = perturbar(orig, r.perturbation, r.parameters, r.seed)
@@ -76,15 +86,74 @@ def painel_processamentos(rob, versoes):
     plt.close(fig)
 
 
+
+# GRÁFICOS DE RESUMO 
+def grafico_resumo(resumo):
+    """Para cada versão: nota nas fotos limpas (azul) e nas estragadas (laranja).
+    A linha entre os dois pontos é a QUEDA: quanto mais curta, mais robusta a versão.
+    """
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    ys = np.arange(len(cfg.MODOS))[::-1]
+    for y, (_, r) in zip(ys, resumo.iterrows()):
+        ax.plot([r.rob_f1, r.val_f1], [y, y], color="#bbbbbb", linewidth=2, zorder=1)
+        ax.scatter(r.val_f1, y, s=70, color=AZUL, zorder=2,
+                   label="Fotos limpas (validação)" if y == ys[0] else None)
+        ax.scatter(r.rob_f1, y, s=70, color=LARANJA, zorder=2,
+                   label="Fotos estragadas (robustez)" if y == ys[0] else None)
+        ax.annotate(f"{r.val_f1:.3f}", (r.val_f1, y), xytext=(8, 0), textcoords="offset points",
+                    va="center", fontsize=8)
+        ax.annotate(f"{r.rob_f1:.3f}", (r.rob_f1, y), xytext=(-8, 0), textcoords="offset points",
+                    va="center", ha="right", fontsize=8)
+    ax.set_yticks(ys, [cfg.NOMES[m] for m in resumo.modo])
+    ax.set_xlim(0.86, 0.975)
+    ax.set_xlabel("F1-macro (maior é melhor)")
+    ax.set_title("Nota nas fotos limpas e estragadas", loc="left")
+    ax.legend(loc="lower left", frameon=False, fontsize=8)
+    ax.grid(axis="x", color="#eeeeee")
+    fig.tight_layout()
+    fig.savefig(cfg.FIGURAS / "4_resumo_f1.png", dpi=150)
+    plt.close(fig)
+
+
+def grafico_diferencas(abl):
+    """Diferença de nota na ROBUSTEZ, com o intervalo de confiança de 95%.
+    Se a barrinha cruza a linha do zero, a diferença pode ser sorte.
+    """
+    d = abl[abl.particao == "robustness"].reset_index(drop=True)
+    nomes = {"gauss - rgb": "Só Gaussiano  vs  RGB",
+             "lab_clahe - rgb": "Só LAB+CLAHE  vs  RGB",
+             "gauss_lab_clahe - rgb": "Gauss+CLAHE  vs  RGB",
+             "gauss_lab_clahe - gauss": "Gauss+CLAHE  vs  Só Gaussiano",
+             "gauss_lab_clahe - lab_clahe": "Gauss+CLAHE  vs  Só LAB+CLAHE"}
+    fig, ax = plt.subplots(figsize=(8, 3.4))
+    ys = np.arange(len(d))[::-1]
+    ax.axvline(0, color="#666666", linewidth=1)
+    for y, (_, r) in zip(ys, d.iterrows()):
+        ax.plot([r.ic95_min, r.ic95_max], [y, y], color=AZUL, linewidth=2)
+        ax.scatter(r.dif_f1, y, s=50, color=AZUL, zorder=2)
+        txt = "real" if r.conclusivo == "sim" else "pode ser sorte"
+        ax.annotate(f"{r.dif_f1:+.3f}  ({txt})", (r.ic95_max, y), xytext=(8, 0),
+                    textcoords="offset points", va="center", fontsize=8)
+    ax.set_yticks(ys, [nomes[c] for c in d.comparacao])
+    ax.set_xlim(-0.03, 0.075)
+    ax.set_xlabel("Diferença de F1-macro nas fotos estragadas (A − B)")
+    ax.set_title("Diferenças com intervalo de confiança de 95%", loc="left")
+    fig.tight_layout()
+    fig.savefig(cfg.FIGURAS / "4_diferencas_ic.png", dpi=150)
+    plt.close(fig)
+
+
 def main():
     preparar()
     estilo()
+
+    # 1. CARREGAR AS RESPOSTAS DAS 4 VERSÕES
     escolha = json.loads(cfg.ESCOLHA.read_text(encoding="utf-8"))
     final, versoes = escolha["versao_final"], escolha["versoes"]
     man = {p: ler_manifesto(p) for p in ("validation", "robustness")}
     classes = sorted(man["validation"].label.unique())
-    cod = {c: i for i, c in enumerate(classes)}        # rótulos como números (mais rápido)
-    y = {p: man[p].label.map(cod).to_numpy() for p in man}
+    cod = {c: i for i, c in enumerate(classes)}        # troca o nome do tecido por um número (mais rápido)
+    y = {p: man[p].label.map(cod).to_numpy() for p in man}   # as respostas certas
 
     pred, conf = {}, {}
     for m in cfg.MODOS:
@@ -93,7 +162,8 @@ def main():
             assert d.image_id.tolist() == man[p].image_id.tolist(), "ordem dos image_id difere"
             pred[m, p], conf[m, p] = d.predicted_label.map(cod).to_numpy(), d.confidence.to_numpy()
 
-    # 1. Resumo e métricas por classe, para TODOS os modos
+
+    # 2. NOTAS GERAIS E POR TECIDO, PARA AS 4 VERSÕES
     resumo, por_classe = [], []
     for m in cfg.MODOS:
         linha = {"modo": m}
@@ -105,14 +175,15 @@ def main():
             por_classe += [{"modo": m, "particao": p, "classe": c, "precisao": a,
                             "revocacao": b, "f1": e, "n": k}
                            for c, a, b, e, k in zip(classes, pr, rv, f, n)]
-        linha["queda_f1"] = linha["val_f1"] - linha["rob_f1"]
+        linha["queda_f1"] = linha["val_f1"] - linha["rob_f1"]   # quanto piora com foto estragada
         resumo.append(linha)
     resumo = pd.DataFrame(resumo).round(4)
     salvar_csv(resumo, cfg.TABELAS / "resumo.csv")
     salvar_csv(pd.DataFrame(por_classe).round(4), cfg.TABELAS / "metricas_por_classe.csv")
     print("=== RESUMO ===\n" + resumo.to_string(index=False))
 
-    # 2. F1 por tipo de perturbação
+
+    # 3. NOTA EM CADA TIPO DE ESTRAGO
     tipo = man["robustness"].perturbation.to_numpy()
     linhas = []
     for t in cfg.PERTURBACOES:
@@ -123,7 +194,8 @@ def main():
     salvar_csv(pert, cfg.TABELAS / "f1_por_perturbacao.csv")
     print("\n=== F1-MACRO POR PERTURBAÇÃO ===\n" + pert.to_string(index=False))
 
-    # 3. Ablação: cada diferença com intervalo de confiança
+
+    # 4. ABLAÇÃO: QUAL PEÇA CAUSA O EFEITO? 
     pares = [("gauss", "rgb"), ("lab_clahe", "rgb"), ("gauss_lab_clahe", "rgb"),
              ("gauss_lab_clahe", "gauss"), ("gauss_lab_clahe", "lab_clahe")]
     linhas = []
@@ -136,8 +208,13 @@ def main():
     salvar_csv(abl, cfg.TABELAS / "ablacao.csv")
     print("\n=== ABLAÇÃO (diferença de F1-macro, IC 95%) ===\n" + abl.to_string(index=False))
 
-    # 4. Figuras
+
+    # 5. GRÁFICOS
+    grafico_resumo(resumo)
+    grafico_diferencas(abl)
     painel_processamentos(man["robustness"], versoes)
+
+    # Barras: nota de cada versão em cada tipo de estrago.
     fig, ax = plt.subplots(figsize=(9, 3.8))
     for k, m in enumerate(cfg.MODOS):
         b = ax.bar(np.arange(4) + (k - 1.5) * .22, pert[m], .2, color=COR_MODO[m], label=cfg.NOMES[m])
@@ -151,6 +228,8 @@ def main():
     fig.savefig(cfg.FIGURAS / "4_f1_por_perturbacao.png", dpi=150)
     plt.close(fig)
 
+    # Matrizes de confusão: linhas = tecido verdadeiro; colunas = o que o programa disse.
+    # A diagonal são os acertos; fora dela, as confusões.
     for p, nome in (("validation", "validação"), ("robustness", "robustez")):
         ms = ["rgb", final] if final != "rgb" else ["rgb"]
         fig, ax = plt.subplots(1, len(ms), figsize=(6.3 * len(ms), 5.3), squeeze=False)
@@ -166,23 +245,26 @@ def main():
         fig.savefig(cfg.FIGURAS / f"4_matriz_confusao_{p}.png", dpi=150)
         plt.close(fig)
 
-    # 5. Análise de erros na robustez
+   
+    # 6. ANÁLISE DE ERROS NA ROBUSTEZ
     nomes, c_final = np.array(classes), versoes[final]
     df = man["robustness"].copy()
     df["p_rgb"], df["p_final"] = nomes[pred["rgb", "robustness"]], nomes[pred[final, "robustness"]]
     df["conf"] = conf[final, "robustness"]
-    ok_rgb, ok_fin = df.p_rgb == df.label, df.p_final == df.label
+    ok_rgb, ok_fin = df.p_rgb == df.label, df.p_final == df.label   # acertou? (verdadeiro/falso)
 
     def um_por_tipo(mascara):
-        """Exemplo mais confiante de cada perturbação (regra fixa, sem escolher a dedo)."""
+        """Escolhe 1 exemplo por estrago: o de maior confiança (regra fixa, sem escolher a dedo)."""
         d = df[mascara].sort_values("conf", ascending=False).drop_duplicates("perturbation")
         return list(d.sort_values("perturbation").index)
 
     painel(df, um_por_tipo(ok_fin), "Acertos da configuração final", "4_erros_acertos.png", c_final)
     painel(df, um_por_tipo(~ok_fin), "Falhas com alta confiança", "4_erros_falhas.png", c_final)
     if final != "rgb":
+        # Corrigidas: a foto crua errava e a versão final acertou.
         painel(df, um_por_tipo(~ok_rgb & ok_fin), "Corrigidas em relação ao RGB cru",
                "4_erros_corrigidas.png", c_final)
+        # Estragadas: a foto crua acertava e a versão final errou.
         painel(df, um_por_tipo(ok_rgb & ~ok_fin), "Estragadas em relação ao RGB cru",
                "4_erros_estragadas.png", c_final)
     print(f"\nRobustez, {final} x rgb: corrigiu {(~ok_rgb & ok_fin).sum()}, "
@@ -192,7 +274,10 @@ def main():
     salvar_csv(comuns, cfg.TABELAS / "confusoes_mais_comuns.csv")
     print("Confusões mais comuns:\n" + comuns.head(6).to_string(index=False))
 
-    # 6. Avaliador oficial
+
+    # 7. CORRETOR OFICIAL DO PROFESSOR
+    # Roda o evaluate_pathoshift_crc.mjs (precisa do Node.js) nos 2 CSVs da entrega
+    # e confere se a nota dele é igual à nossa.
     node = shutil.which("node")
     if not node:
         print("\nAVISO: Node.js não encontrado; avaliador oficial NÃO foi executado.")

@@ -1,0 +1,6 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:venv",
+    "python.defaultInterpreterPath": "C:\\Users\\pecmo\\venvs\\pathoshift\\Scripts\\python.exe",
+    "python.venvFolders": ["venvs"],
+    "python.terminal.activateEnvironment": true
+}

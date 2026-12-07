@@ -1,4 +1,3 @@
-"""Etapa 0 - Descompacta os dados (se preciso) e confere se são os oficiais."""
 import hashlib
 import zipfile
 
@@ -8,6 +7,8 @@ from modelo import ler_manifesto, preparar
 
 def main():
     preparar()
+
+    # 1. DESCOMPACTAR 
     if not cfg.MANIFESTOS.exists():
         if not cfg.ZIP_DADOS.exists():
             raise SystemExit(f"Dados não encontrados.\nCopie PathoShift-CRC-images.zip para: "
@@ -16,11 +17,14 @@ def main():
         with zipfile.ZipFile(cfg.ZIP_DADOS) as z:
             z.extractall(cfg.DADOS)
 
+    # 2. AS LISTAS SÃO AS OFICIAIS?
+    # Calcula a impressão digital de cada lista e compara com a anotada em config.py.
     for nome, esperado in cfg.SHA256.items():
         achado = hashlib.sha256((cfg.MANIFESTOS / f"{nome}.csv").read_bytes()).hexdigest()
         if achado != esperado:
             raise SystemExit(f"{nome}.csv é diferente do arquivo oficial. Baixe o pacote de novo.")
 
+    # 3 a 5. QUANTIDADES, "COLA" E FOTOS FALTANDO
     treino, val, rob = (ler_manifesto(n) for n in ("train", "validation", "robustness"))
     assert (len(treino), len(val), len(rob)) == (9000, 2250, 2250)
     assert not set(treino.image_path) & set(val.image_path), "imagem repetida entre treino e validação"

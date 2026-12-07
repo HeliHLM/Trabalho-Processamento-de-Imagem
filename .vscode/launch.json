@@ -1,0 +1,60 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Etapa 0 - conferir os dados",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/codigo/etapa0_dados.py",
+            "python": "${userHome}/venvs/pathoshift/Scripts/python.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Etapa 1 - analise das fotos",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/codigo/etapa1_analise.py",
+            "python": "${userHome}/venvs/pathoshift/Scripts/python.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Etapa 2 - escolher e treinar (20 min)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/codigo/etapa2_treino.py",
+            "python": "${userHome}/venvs/pathoshift/Scripts/python.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Etapa 3 - gerar respostas (so a final, 20 s)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/codigo/etapa3_predicao.py",
+            "args": ["--so-final"],
+            "python": "${userHome}/venvs/pathoshift/Scripts/python.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Etapa 4 - notas, graficos e corretor oficial",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/codigo/etapa4_avaliacao.py",
+            "python": "${userHome}/venvs/pathoshift/Scripts/python.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Tudo - experimento completo (25 min)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/codigo/executar_tudo.py",
+            "python": "${userHome}/venvs/pathoshift/Scripts/python.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        }
+    ]
+}

@@ -1,4 +1,3 @@
-"""Roda o experimento inteiro, na ordem:  python codigo/executar_tudo.py"""
 import sys
 import time
 

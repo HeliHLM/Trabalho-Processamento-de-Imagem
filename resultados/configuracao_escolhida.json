@@ -13,8 +13,8 @@
       "C": 0.01,
       "f1_limpo": 0.9392,
       "f1_simulado": 0.8992,
-      "treino_extracao_s": 26.4,
-      "treino_ajuste_s": 4.6,
+      "treino_extracao_s": 28.8,
+      "treino_ajuste_s": 8.8,
       "iteracoes": 116,
       "convergiu": true
     },
@@ -25,8 +25,8 @@
       "C": 0.1,
       "f1_limpo": 0.9396,
       "f1_simulado": 0.9201,
-      "treino_extracao_s": 25.3,
-      "treino_ajuste_s": 4.3,
+      "treino_extracao_s": 31.1,
+      "treino_ajuste_s": 9.8,
       "iteracoes": 99,
       "convergiu": true
     },
@@ -37,8 +37,8 @@
       "C": 0.01,
       "f1_limpo": 0.9347,
       "f1_simulado": 0.8849,
-      "treino_extracao_s": 26.2,
-      "treino_ajuste_s": 2.2,
+      "treino_extracao_s": 31.5,
+      "treino_ajuste_s": 9.0,
       "iteracoes": 95,
       "convergiu": true
     },
@@ -49,8 +49,8 @@
       "C": 0.1,
       "f1_limpo": 0.9313,
       "f1_simulado": 0.9156,
-      "treino_extracao_s": 33.2,
-      "treino_ajuste_s": 13.8,
+      "treino_extracao_s": 32.8,
+      "treino_ajuste_s": 11.4,
       "iteracoes": 97,
       "convergiu": true
     }
